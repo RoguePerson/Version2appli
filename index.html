@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Full Impact - BLE</title>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#000000" />
+
+  <style>
+    :root {
+      --black: #000000;
+      --orange: #ff6500;
+      --orange-soft: rgba(255, 101, 0, 0.55);
+      --orange-dim: rgba(255, 101, 0, 0.25);
+      --grey: #d8d8d8;
+      --text-grey: #222222;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--black);
+      color: var(--orange);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      max-width: 430px;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
+
+    .view {
+      min-height: 100vh;
+      display: none;
+      background: #000;
+      color: var(--orange);
+      padding-bottom: 18px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .status {
+      padding: 7px 2px 0 2px;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .status strong {
+      font-weight: normal;
+    }
+
+    .hint {
+      padding: 4px 2px 2px 2px;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .info-bar {
+      height: 28px;
+      background: #d7d7d7;
+      color: #202020;
+      display: grid;
+      grid-template-columns: 1fr 32px 1fr 32px;
+      align-items: center;
+      padding: 0 8px;
+      font-size: 11px;
+      border-top: 1px solid #999;
+      border-bottom: 1px solid #999;
+    }
+
+    .battery {
+      width: 14px;
+      height: 23px;
+      border: 2px solid #777;
+      border-radius: 2px;
+      position: relative;
+      background: #f3f3f3;
+      overflow: hidden;
+    }
+
+    .battery::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 6px;
+      height: 3px;
+      background: #777;
+    }
+
+    .battery-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 85%;
+      background: repeating-linear-gradient(
+        to top,
+        #00df5f,
+        #00df5f 3px,
+        #ffffff 3px,
+        #ffffff 5px
+      );
+    }
+
+    .wifi-icon {
+      font-size: 25px;
+      line-height: 1;
+      text-align: center;
+      color: #111;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.08fr;
+      gap: 8px;
+      padding: 6px 2px 0 2px;
+    }
+
+    button {
+      height: 33px;
+      background: var(--grey);
+      color: var(--text-grey);
+      border: 1px solid #8d8d8d;
+      border-radius: 2px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .page-tabs,
+    .page-nav-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 7px 2px 0 2px;
+    }
+
+    .page-tabs button,
+    .page-nav-bottom button {
+      background: #151515;
+      color: var(--orange);
+      border: 1px solid #4b240c;
+      height: 31px;
+      font-weight: bold;
+    }
+
+    .page-tabs button.active-tab,
+    .page-nav-bottom button.active-tab {
+      background: var(--orange);
+      color: #000;
+      border-color: var(--orange);
+    }
+
+    .values {
+      padding: 20px 1px 0 1px;
+      font-size: 20px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 126px;
+      align-items: baseline;
+      min-height: 36px;
+    }
+
+    .label {
+      white-space: nowrap;
+    }
+
+    .number {
+      text-align: left;
+      font-size: 24px;
+      color: var(--orange);
+    }
+
+    .graph-placeholder {
+      margin: 28px 51px 0 56px;
+      height: 146px;
+      border-left: 1px solid #101010;
+      border-bottom: 1px solid #101010;
+      background: #000;
+    }
+
+    .brand-card {
+      margin: 16px 51px 0 56px;
+      height: 158px;
+      background: linear-gradient(180deg, #080a05 0%, #030403 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .impact-mark {
+      position: relative;
+      width: 64px;
+      height: 44px;
+      margin-bottom: 10px;
+    }
+
+    .impact-mark span {
+      position: absolute;
+      width: 42px;
+      height: 7px;
+      background: var(--orange);
+      transform: skewX(-35deg) rotate(-40deg);
+      border-radius: 1px;
+    }
+
+    .impact-mark span:nth-child(1) { left: 10px; top: 6px; }
+    .impact-mark span:nth-child(2) { left: 24px; top: 6px; }
+    .impact-mark span:nth-child(3) { left: 0; top: 24px; }
+    .impact-mark span:nth-child(4) { left: 15px; top: 24px; }
+
+    .brand-title {
+      color: #f2f2f2;
+      font-size: 23px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .brand-subtitle {
+      color: #2571ce;
+      font-size: 10px;
+      margin-top: 7px;
+    }
+
+    /* PAGE 2 : MESURES, version noir/orange sans fond bleu */
+    .measures-summary {
+      padding: 12px 0 18px 0;
+      background: #000;
+      color: var(--orange);
+    }
+
+    .measure-wrap {
+      width: min(100%, 372px);
+      margin: 0 auto;
+      padding: 0 2px;
+    }
+
+    .measure-card {
+      min-height: 600px;
+      color: var(--orange);
+      text-align: center;
+      position: relative;
+      padding-bottom: 10px;
+    }
+
+    .big-value-box,
+    .bottom-value-box {
+      border: 2px solid var(--orange-soft);
+      color: var(--orange);
+      background: transparent;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 18px rgba(255, 101, 0, 0.06);
+    }
+
+    .measure-top {
+      padding: 18px 24px 16px;
+    }
+
+    .big-value-box {
+      min-width: 170px;
+      height: 61px;
+      font-size: 57px;
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .measure-title {
+      margin-top: 16px;
+      font-size: 25px;
+      line-height: 1.1;
+      font-weight: 400;
+    }
+
+    .orange-separator {
+      height: 2px;
+      background: var(--orange-soft);
+      width: 100%;
+    }
+
+    .force-zone {
+      padding: 20px 26px 12px;
+    }
+
+    .force-circle {
+      width: 188px;
+      height: 188px;
+      border-radius: 50%;
+      border: 2px solid var(--orange-soft);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      box-shadow: inset 0 0 20px rgba(255, 101, 0, 0.05);
+    }
+
+    .force-main {
+      font-size: 80px;
+      line-height: 0.9;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--orange);
+    }
+
+    .force-unit {
+      margin-top: 18px;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--orange);
+    }
+
+    .minmax {
+      display: flex;
+      justify-content: space-between;
+      padding: 26px 3px 8px;
+      font-size: 16px;
+      color: var(--orange);
+    }
+
+    .force-bar {
+      height: 31px;
+      border: 2px solid var(--orange-soft);
+      background: transparent;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .force-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(180deg, #ff8a27 0%, #ff6500 100%);
+    }
+
+    .force-marker {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      left: 0%;
+      width: 6px;
+      background: var(--orange);
+      transform: translateX(-3px);
+      border-radius: 2px;
+    }
+
+    .average-force {
+      margin-top: 8px;
+      font-size: 22px;
+      line-height: 1.2;
+      color: var(--orange);
+    }
+
+    .summary-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 2px solid var(--orange-soft);
+      min-height: 128px;
+      margin-top: 6px;
+    }
+
+    .bottom-cell {
+      padding: 16px 18px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .bottom-cell:first-child {
+      border-right: 2px solid var(--orange-soft);
+    }
+
+    .bottom-value-box {
+      min-width: 140px;
+      height: 62px;
+      font-size: 42px;
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .bottom-label {
+      margin-top: 22px;
+      font-size: 18px;
+      line-height: 1.2;
+      color: var(--orange);
+    }
+
+    @media (max-width: 360px) {
+      .big-value-box {
+        min-width: 150px;
+        font-size: 50px;
+      }
+
+      .force-circle {
+        width: 170px;
+        height: 170px;
+      }
+
+      .force-main {
+        font-size: 70px;
+      }
+
+      .bottom-value-box {
+        min-width: 122px;
+        font-size: 36px;
+      }
+    }
+    .unit-note { font-size: 12px; line-height: 1.4; padding: 0 3px; }
+    .graph-controls { margin: 20px 51px 0 56px; font-size: 14px; }
+    select { background: #151515; color: var(--orange); border: 1px solid #4b240c; font: inherit; }
+    .graph-placeholder { margin-top: 8px; }
+    #impactGraph { width: 100%; height: 100%; overflow: visible; }
+    .session-details { border-top: 2px solid var(--orange-soft); padding: 16px 3px; text-align: left; }
+    .session-details .row { grid-template-columns: 1fr 75px 50px; font-size: 16px; }
+    .values .row { grid-template-columns: 1fr minmax(150px, auto); }
+    .values .number { font-size: 22px; overflow-wrap: anywhere; }
+    .force-main { font-size: clamp(36px, 15vw, 64px); }
+    #qualityText { font-size: 13px; line-height: 1.4; }
+    .bottom-value-box { min-width: 0; width: 100%; font-size: 32px; }
+    .bottom-cell { min-width: 0; }
+    @media (max-width: 360px) { .values { font-size: 18px; } .values .number { font-size: 20px; } }
+  </style>
+</head>
+<body>
+  <!-- PAGE 1 : ACCUEIL -->
+  <main id="homeView" class="view active">
+    <div class="status">Statut:<strong id="statusText">Déconnecté</strong></div>
+    <div class="hint" id="hintText">Cliquer sur "Scanner"</div>
+
+    <div class="info-bar" style="grid-template-columns:1fr 1fr"><span>Batterie : non mesurée</span><span>RSSI : non disponible</span></div>
+
+    <div class="buttons">
+      <button id="scanBtn">Scanner</button>
+      <button id="connectBtn">Connecter</button>
+      <button id="disconnectBtn">Déconnecter</button>
+    </div>
+
+    <div class="page-tabs">
+      <button id="showHomeBtn" class="active-tab">Accueil</button>
+      <button id="showMeasuresBtn">Mesures</button>
+    </div>
+
+    <div class="page-tabs"><button id="newSessionBtn">Nouvelle séance</button></div>
+    <p class="hint" id="qualityText" role="status"></p>
+    <section class="values" aria-label="Valeurs reçues par BLE">
+      <div class="row">
+        <div class="label">Force :</div>
+        <div class="number" id="forceValue">0</div>
+      </div>
+<div class="row"><div class="label">Vitesse :</div><div class="number" id="speedValue">—</div></div>
+<div class="row"><div class="label">Puissance :</div><div class="number" id="powerValue">—</div></div>
+<div class="row"><div class="label">Énergie :</div><div class="number" id="energyValue">—</div></div>
+      <div class="row">
+        <div class="label">Intervalle :</div>
+        <div class="number" id="dureeValue">0</div>
+      </div>
+      <div class="row">
+        <div class="label">Contact :</div>
+        <div class="number" id="largeurValue">0</div>
+      </div>
+      <div class="row">
+        <div class="label">N° du coup :</div>
+        <div class="number" id="impulsionsValue">0</div>
+      </div>
+    </section>
+
+    <p class="unit-note">Force : unité d’étalonnage à confirmer. * W/J selon la formule d’origine.</p>
+    <div class="graph-controls"><label for="graphMetric">Évolution : </label><select id="graphMetric"><option value="force">Force</option><option value="speed">Vitesse</option><option value="power">Puissance</option></select></div>
+    <div class="graph-placeholder"><svg id="impactGraph" viewBox="0 0 310 146" role="img" aria-label="Évolution des 200 derniers impacts de la séance"></svg></div>
+
+    <div class="brand-card" aria-label="Full Impact">
+      <div class="impact-mark">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="brand-title">FULL IMPACT</div>
+      <div class="brand-subtitle">Measure your power. Unlock your potential.</div>
+    </div>
+  </main>
+
+  <!-- PAGE 2 : MESURES -->
+  <main id="measuresView" class="view measures-summary">
+    <div class="measure-wrap">
+      <section class="measure-card" aria-label="Mesures des impacts">
+        <div class="measure-top">
+          <div class="big-value-box" id="summaryImpacts">0</div>
+          <div class="measure-title">Nombre d’impacts</div>
+        </div>
+
+        <div class="orange-separator"></div>
+
+        <div class="force-zone">
+          <div class="force-circle">
+            <div class="force-main" id="summaryForce">0</div>
+            <div class="force-unit">u. étal.</div>
+          </div>
+
+          <div class="minmax">
+            <span>Dernière force</span>
+            <span>Max : <b id="maxForce">—</b></span>
+          </div>
+
+          <div class="force-bar" aria-label="Jauge de force">
+            <div class="force-fill" id="forceFill"></div>
+            <div class="force-marker" id="forceMarker"></div>
+          </div>
+
+          <div class="average-force">
+            Moyenne Force : <span id="summaryAverageForce">0</span> u. étal.
+          </div>
+        </div>
+
+        <div class="summary-bottom">
+          <div class="bottom-cell">
+            <div class="bottom-value-box" id="summaryTime">0’</div>
+            <div class="bottom-label">Durée séance</div>
+          </div>
+          <div class="bottom-cell">
+            <div class="bottom-value-box" id="summaryFrequency">0</div>
+            <div class="bottom-label">Cadence moyenne<br />coups/min</div>
+          </div>
+        </div>
+<div class="session-details"><div class="row"><span>Vitesse dernier coup</span><span id="speedlast">—</span><small>m/s</small></div><div class="row"><span>Vitesse moyenne</span><span id="speedmean">—</span><small>m/s</small></div><div class="row"><span>Vitesse maximale</span><span id="speedmax">—</span><small>m/s</small></div><div class="row"><span>Puissance dernier coup</span><span id="powerlast">—</span><small>W*</small></div><div class="row"><span>Puissance moyenne</span><span id="powermean">—</span><small>W*</small></div><div class="row"><span>Puissance maximale</span><span id="powermax">—</span><small>W*</small></div><div class="row"><span>Énergie dernier coup</span><span id="energylast">—</span><small>J*</small></div><div class="row"><span>Énergie totale</span><span id="energysum">—</span><small>J*</small></div></div><p class="unit-note">La durée inclut les pauses et déconnexions. Cadence affichée après 5 s. Historique conservé dans cet onglet jusqu’à une nouvelle séance ou un rechargement.</p>      </section>
+
+      <div class="page-nav-bottom">
+        <button id="backToHomeBtn">Accueil</button>
+        <button class="active-tab">Mesures</button>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
