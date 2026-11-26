@@ -141,7 +141,7 @@ async function newSession(){
 function render(){
   const elapsed=state.started===null?0:Math.max(0,performance.now()-state.started);
   const s=statistics(state.hits,elapsed), h=state.latest||{};
-  for(const [id,key,unit]of [['forceValue','force','u. étal.'],['speedValue','speed','m/s'],['powerValue','power','W*'],['energyValue','energy','J*'],['largeurValue','contact','ms']])set(id,fmt(h[key])+' '+unit);
+  for(const [id,key,unit]of [['forceValue','force','kg'],['speedValue','speed','m/s'],['powerValue','power','W*'],['energyValue','energy','J*'],['largeurValue','contact','ms']])set(id,fmt(h[key])+' '+unit);
   set('dureeValue',fmt(h.interval===null?null:h.interval/1000,3)+' s');set('impulsionsValue',fmt(h.id,0));
   set('summaryImpacts',s.count);set('summaryForce',fmt(s.last?.force,0));set('summaryAverageForce',fmt(s.force.mean));set('maxForce',fmt(s.force.max));
   const sec=Math.floor(elapsed/1000);set('summaryTime',String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'));
@@ -153,7 +153,7 @@ function render(){
 }
 function drawGraph(){
   const metric=$('graphMetric').value;
-  const units={force:'u. étal.',speed:'m/s',power:'W*'};
+  const units={force:'kg',speed:'m/s',power:'W*'};
   const svg=$('impactGraph');svg.replaceChildren();
   const ns='http://www.w3.org/2000/svg';
   const node=(tag,attrs,text)=>{const el=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))el.setAttribute(k,v);if(text)el.textContent=text;svg.append(el);return el;};
